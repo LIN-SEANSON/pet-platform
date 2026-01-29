@@ -1,0 +1,78 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User role enum
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      String   // "owner" | "sitter" | "admin"
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  pets             Pet[]
+  bookingsAsOwner  Booking[] @relation("OwnerBookings")
+  bookingsAsSitter Booking[] @relation("SitterBookings")
+  sitterProfile    SitterProfile?
+}
+
+model SitterProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  spaceName   String
+  address     String
+  pricePerDay Int
+  rating      Float    @default(0)
+  totalOrders Int      @default(0)
+  verified    Boolean  @default(false)
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Pet {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String
+  type      String   // "cat" | "dog"
+  breed     String
+  age       Int
+  avatar    String?
+  
+  // Relations
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+}
+
+model Booking {
+  id             String   @id @default(cuid())
+  ownerId        String
+  sitterId       String
+  petId          String
+  status         String   // "pending", "confirmed", etc.
+  startDate      DateTime
+  endDate        DateTime
+  totalDays      Int
+  totalPrice     Int
+  commission     Int
+  sitterEarnings Int
+  message        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  // Relations
+  owner          User     @relation("OwnerBookings", fields: [ownerId], references: [id])
+  sitter         User     @relation("SitterBookings", fields: [sitterId], references: [id])
+  pet            Pet      @relation(fields: [petId], references: [id])
+}
